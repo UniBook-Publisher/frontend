@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/users/{id}/profile": {
+    "/api/v1/users/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,15 +12,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get user profile
-         * @description Returns the account data and profile of the user
+         * Get current user profile
+         * @description Returns the profile of the authenticated user
          */
-        get: operations["getUserProfile"];
+        get: operations["getCurrentUser"];
         /**
          * Update own profile
-         * @description Replaces the profile fields of the user. A user can edit only their own profile
+         * @description Replaces the profile fields of the authenticated user. Accepts JSON part 'data' and an optional image part 'avatar' (.jpg, .png, .webp, up to 2 MB) that replaces the current avatar
          */
-        put: operations["updateUserProfile"];
+        put: operations["updateCurrentUserProfile"];
         post?: never;
         delete?: never;
         options?: never;
@@ -42,7 +42,7 @@ export interface paths {
         get: operations["getManuscriptsById"];
         /**
          * Update a manuscript
-         * @description Replaces the title, annotation, draft file and genres of the manuscript
+         * @description Replaces the title, annotation and genres of the manuscript. Accepts JSON part 'data' and an optional draft file part 'draft' that replaces the current draft
          */
         put: operations["updateManuscript"];
         post?: never;
@@ -202,7 +202,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a manuscript
-         * @description Registers a new manuscript from the author with status SUBMITTED
+         * @description Registers a new manuscript from the author with status SUBMITTED. Accepts JSON part 'data' and a required draft file part 'draft' (.pdf, .docx, .txt, .md, up to 10 MB)
          */
         post: operations["submitManuscript"];
         delete?: never;
@@ -397,6 +397,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/covers/ai-analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get cover AI analysis history
+         * @description Returns cover AI analysis history ordered by creation time descending, with optional verdict filter. Available to ADMIN.
+         */
+        get: operations["getAnalysisHistory"];
+        put?: never;
+        /**
+         * Analyze a cover image with AI
+         * @description Uploads a cover image (JPEG, PNG, WEBP), analyzes it using multimodal Spring AI, persists the result (or fallback), and returns structured feedback. Available to DESIGNER, EDITOR, CHIEF_EDITOR, ADMIN.
+         */
+        post: operations["analyzeCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contracts/{id}/simulate-payout": {
         parameters: {
             query?: never;
@@ -496,7 +520,7 @@ export interface paths {
         put?: never;
         /**
          * Register a new author
-         * @description Creates a user with the AUTHOR role and a profile. The Location header points to the new user's profile
+         * @description Creates a user with the AUTHOR role and a profile. Accepts JSON part 'data' and an optional image part 'avatar' (.jpg, .png, .webp, up to 2 MB). The Location header points to the new user's profile
          */
         post: operations["register"];
         delete?: never;
@@ -725,7 +749,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/me": {
+    "/api/v1/users/{id}/profile": {
         parameters: {
             query?: never;
             header?: never;
@@ -733,10 +757,30 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get current user profile
-         * @description Returns the profile of the authenticated user
+         * Get user profile
+         * @description Returns the account data and profile of the user
          */
-        get: operations["getCurrentUser"];
+        get: operations["getUserProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get user avatar
+         * @description Streams the avatar image of the user from the storage. Public endpoint, can be used directly in <img src>
+         */
+        get: operations["getAvatar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -769,22 +813,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getPresignedUrl"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/storage/exists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["checkExists"];
         put?: never;
         post?: never;
         delete?: never;
@@ -913,6 +941,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chapters/{chapterId}/revisions/{versionNumber}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get chapter revision content
+         * @description Returns the content of a specific revision of a chapter as plain text
+         */
+        get: operations["getRevisionContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/threads/{id}": {
         parameters: {
             query?: never;
@@ -928,22 +976,6 @@ export interface paths {
          * @description Deletes the thread with all its messages. Only the author of the manuscript or the assigned editor can do this
          */
         delete: operations["deleteThread"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/storage/files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteFile"];
         options?: never;
         head?: never;
         patch?: never;
@@ -986,11 +1018,6 @@ export interface components {
              */
             bio?: string;
             /**
-             * @description URL of the avatar image
-             * @example https://example.com/avatars/taras.png
-             */
-            avatar_url?: string;
-            /**
              * @description Preferred interface locale: 'uk' or 'uk-UA'
              * @example uk-UA
              */
@@ -1031,11 +1058,6 @@ export interface components {
              * @example A novel about the last keeper of a lighthouse on the Black Sea coast
              */
             annotation: string;
-            /**
-             * @description URL of the uploaded draft file
-             * @example https://storage.example.com/drafts/the-last-lighthouse-v2.docx
-             */
-            draftFileUrl: string;
             /**
              * @description IDs of the genres the manuscript belongs to; at least one is required
              * @example [
@@ -1184,11 +1206,6 @@ export interface components {
              */
             annotation: string;
             /**
-             * @description URL of the uploaded draft file
-             * @example https://storage.example.com/drafts/the-last-lighthouse.docx
-             */
-            draft_file_url: string;
-            /**
              * @description IDs of the genres the manuscript belongs to; at least one is required
              * @example [
              *       "5e8f2a4c-1b3d-4c6e-9f7a-0d2b4c6e8f1a"
@@ -1257,6 +1274,27 @@ export interface components {
              * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
              */
             editor_id: string;
+        };
+        CoverAiAnalysisResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            requestedByUserId?: string;
+            /** Format: uuid */
+            manuscriptId?: string;
+            fileName?: string;
+            contentType?: string;
+            verdict?: string;
+            /** Format: int32 */
+            qualityScore?: number;
+            typographyFeedback?: string;
+            summary?: string;
+            recommendations?: string[];
+            fallback?: boolean;
+            /** Format: int64 */
+            processingTimeMs?: number;
+            /** Format: date-time */
+            createdAt?: string;
         };
         /** @description Request to simulate the author payout for a given sales amount */
         PayoutSimulationRequest: {
@@ -1356,11 +1394,6 @@ export interface components {
              */
             bio?: string;
             /**
-             * @description URL of the avatar image
-             * @example https://example.com/avatars/taras.png
-             */
-            avatar_url?: string;
-            /**
              * @description Preferred interface locale: 'uk' or 'uk-UA'
              * @example uk-UA
              */
@@ -1420,11 +1453,6 @@ export interface components {
              * @example Senior fiction editor
              */
             bio?: string;
-            /**
-             * @description URL of the avatar image
-             * @example https://example.com/avatars/olena.png
-             */
-            avatar_url?: string;
             /**
              * @description Preferred interface locale: 'uk' or 'uk-UA'
              * @example uk
@@ -1506,6 +1534,9 @@ export interface components {
             avatar_url?: string;
             preferred_locale?: string;
         };
+        FileUrlResponse: {
+            url?: string;
+        };
         /** @description Count of unread notifications */
         UnreadCountResponse: {
             /** Format: int64 */
@@ -1534,28 +1565,22 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getUserProfile: {
+    getCurrentUser: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /**
-                 * @description User ID
-                 * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
-                 */
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Profile found */
+            /** @description Current user profile found */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["UserResponse"];
+                    "*/*": components["schemas"]["CurrentUserResponse"];
                 };
             };
             /** @description User not found */
@@ -1569,22 +1594,20 @@ export interface operations {
             };
         };
     };
-    updateUserProfile: {
+    updateCurrentUserProfile: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /**
-                 * @description ID of the user whose profile is updated; must match the authenticated user
-                 * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
-                 */
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["UserProfileUpdateRequest"];
+                "multipart/form-data": {
+                    data: components["schemas"]["UserProfileUpdateRequest"];
+                    /** Format: binary */
+                    avatar?: string;
+                };
             };
         };
         responses: {
@@ -1597,17 +1620,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
-            /** @description Request validation error */
+            /** @description Request validation error or invalid avatar file */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Attempt to edit the profile of another user */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1674,9 +1688,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["ManuscriptUpdateRequest"];
+                "multipart/form-data": {
+                    data: components["schemas"]["ManuscriptUpdateRequest"];
+                    /** Format: binary */
+                    draft?: string;
+                };
             };
         };
         responses: {
@@ -1689,7 +1707,7 @@ export interface operations {
                     "*/*": components["schemas"]["ManuscriptResponse"];
                 };
             };
-            /** @description Request validation error */
+            /** @description Request validation error or invalid draft file */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2343,9 +2361,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["ManuscriptSubmissionRequest"];
+                "multipart/form-data": {
+                    data: components["schemas"]["ManuscriptSubmissionRequest"];
+                    /** Format: binary */
+                    draft: string;
+                };
             };
         };
         responses: {
@@ -2358,7 +2380,7 @@ export interface operations {
                     "*/*": components["schemas"]["ManuscriptResponse"];
                 };
             };
-            /** @description Request validation error */
+            /** @description Request validation error or invalid draft file */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2758,7 +2780,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": {
+                "multipart/form-data": {
                     /** Format: binary */
                     file: string;
                 };
@@ -2997,6 +3019,95 @@ export interface operations {
             };
             /** @description A genre with this name already exists */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getAnalysisHistory: {
+        parameters: {
+            query?: {
+                /** @description Optional filter by verdict (e.g. APPROVED_FOR_REVIEW, NEEDS_REVISION, REJECTED, MANUAL_REVIEW_REQUIRED) */
+                verdict?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Analysis history retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CoverAiAnalysisResponse"][];
+                };
+            };
+            /** @description Insufficient permissions */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    analyzeCover: {
+        parameters: {
+            query?: {
+                /** @description Optional manuscript ID to link the cover analysis */
+                manuscriptId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Cover analysis completed (or fallback recorded) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CoverAiAnalysisResponse"];
+                };
+            };
+            /** @description Empty file or unsupported image format */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Insufficient permissions */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Manuscript not found (when manuscriptId is provided) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3273,7 +3384,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": {
+                "multipart/form-data": {
                     /** Format: binary */
                     file: string;
                 };
@@ -3334,9 +3445,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["RegisterRequest"];
+                "multipart/form-data": {
+                    data: components["schemas"]["RegisterRequest"];
+                    /** Format: binary */
+                    avatar?: string;
+                };
             };
         };
         responses: {
@@ -3349,7 +3464,7 @@ export interface operations {
                     "*/*": components["schemas"]["AuthResponse"];
                 };
             };
-            /** @description Request validation error */
+            /** @description Request validation error or invalid avatar file */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3414,7 +3529,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                refreshToken?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3646,8 +3763,8 @@ export interface operations {
                  */
                 manuscriptId: string;
                 /**
-                 * @description Cover version ID
-                 * @example 8c9e6679-7425-40de-944b-e07fc1f90ae7
+                 * @description Cover version number
+                 * @example 1
                  */
                 versionNumber: number;
             };
@@ -3849,25 +3966,66 @@ export interface operations {
             };
         };
     };
-    getCurrentUser: {
+    getUserProfile: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /**
+                 * @description User ID
+                 * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                 */
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Current user profile found */
+            /** @description Profile found */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CurrentUserResponse"];
+                    "*/*": components["schemas"]["UserResponse"];
                 };
             };
             /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description User ID
+                 * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avatar image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description User or avatar not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3917,29 +4075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    checkExists: {
-        parameters: {
-            query: {
-                path: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": boolean;
+                    "*/*": components["schemas"]["FileUrlResponse"];
                 };
             };
         };
@@ -4148,6 +4284,46 @@ export interface operations {
             };
         };
     };
+    getRevisionContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Chapter ID
+                 * @example 9b2d5c1e-3f4a-4b8e-a1c7-5d6e7f8a9b0c
+                 */
+                chapterId: string;
+                /**
+                 * @description Revision version number
+                 * @example 1
+                 */
+                versionNumber: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Content successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain;charset=UTF-8": string;
+                };
+            };
+            /** @description Chapter or revision not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain;charset=UTF-8": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     deleteThread: {
         parameters: {
             query?: never;
@@ -4187,26 +4363,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
-            };
-        };
-    };
-    deleteFile: {
-        parameters: {
-            query: {
-                path: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
