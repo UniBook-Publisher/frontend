@@ -1,12 +1,15 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 
 import { GuestRoute, ProtectedRoute } from '@/features/auth';
 import { ForbiddenPage } from '@/pages/errors/ForbiddenPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 import { RouteErrorPage } from '@/pages/errors/RouteErrorPage';
-import { HomePage } from '@/pages/home/HomePage';
 import { LoginPage } from '@/pages/login/LoginPage';
+import { NotificationsPage } from '@/pages/notifications/NotificationsPage.tsx';
+import { ProfilePage } from '@/pages/profile/ProfilePage';
 import { RegisterPage } from '@/pages/register/RegisterPage';
+import { UserProfilePage } from '@/pages/user-profile/UserProfilePage.tsx';
+import { MainLayout } from '@/widgets/layouts/ui/MainLayout';
 
 export const router = createBrowserRouter([
   {
@@ -23,9 +26,15 @@ export const router = createBrowserRouter([
       {
         element: <ProtectedRoute />,
         children: [
-          { path: '/', element: <HomePage /> },
-          // Приклад доступу за роллю:
-          // { element: <RoleGuard allow={['ADMIN']} />, children: [{ path: '/admin', element: <AdminPage /> }] },
+          {
+            element: <MainLayout />,
+            children: [
+              { index: true, element: <Navigate to="/profile" replace /> },
+              { path: '/profile', element: <ProfilePage /> },
+              { path: '/users/:id', element: <UserProfilePage /> },
+              { path: '/notifications', element: <NotificationsPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
