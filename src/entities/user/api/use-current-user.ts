@@ -16,9 +16,13 @@ export function useCurrentUserQuery() {
     queryKey: currentUserQueryKey,
     queryFn: async () => {
       const { data } = await apiClient.GET('/api/v1/users/me');
-      if (!data) throw new Error('Не вдалося завантажити профіль');
+      if (!data) throw new Error('Не вдалося отримати дані користувача');
       return data;
     },
+    staleTime: Infinity,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
