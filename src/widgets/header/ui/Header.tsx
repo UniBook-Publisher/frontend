@@ -14,18 +14,19 @@ type NavItem = {
 
 const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   AUTHOR: [{ label: 'Мої рукописи', to: '/manuscripts' }],
-  EDITOR: [{ label: 'Рукописи в роботі', to: '/manuscripts' }],
+  EDITOR: [{ label: 'Призначені рукописи', to: '/manuscripts' }],
   DESIGNER: [
-    { label: 'Обкладинки', to: '/manuscripts' },
+    { label: 'Призначені рукописи', to: '/manuscripts' },
     { label: 'AI-перевірка', to: '/covers/ai-analysis' },
   ],
   CHIEF_EDITOR: [
-    { label: 'Усі рукописи', to: '/manuscripts' },
+    { label: 'Рукописи', to: '/manuscripts' },
     { label: 'Команда', to: '/users' },
   ],
   ACCOUNTANT: [{ label: 'Договори', to: '/contracts' }],
   ADMIN: [
-    { label: 'Користувачі', to: '/admin/users' },
+    { label: 'Рукописи', to: '/manuscripts' },
+    { label: 'Користувачі', to: '/users' },
     { label: 'Жанри', to: '/genres' },
   ],
 };

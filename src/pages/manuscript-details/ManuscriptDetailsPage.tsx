@@ -1,0 +1,211 @@
+import { ArrowLeft } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router';
+
+import { useManuscriptQuery } from '@/entities/manuscript/api/use-manuscripts';
+import { ManuscriptStatusBadge } from '@/entities/manuscript/ui/ManuscriptStatusBadge';
+import { useCurrentUserQuery } from '@/entities/user/api/use-current-user';
+import { cn } from '@/shared/lib/utils';
+
+import { ManuscriptOverviewTab } from './ui/ManuscriptOverviewTab';
+
+type ManuscriptTabKey = 'overview' | 'chapters' | 'discussions' | 'cover' | 'contract';
+
+type TabConfig = {
+  key: ManuscriptTabKey;
+  label: string;
+  count?: number;
+  hasDot?: boolean;
+};
+
+const VALID_TABS: readonly ManuscriptTabKey[] = [
+  'overview',
+  'chapters',
+  'discussions',
+  'cover',
+  'contract',
+];
+
+function isManuscriptTabKey(value: string | null): value is ManuscriptTabKey {
+  return Boolean(value && VALID_TABS.includes(value as ManuscriptTabKey));
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const status = 'status' in error ? Number(error.status) : undefined;
+    if (status === 403) {
+      return 'У вас немає доступу до перегляду цього рукопису.';
+    }
+    if (status === 404) {
+      return 'Рукопис не знайдено.';
+    }
+    if ('detail' in error && typeof error.detail === 'string' && error.detail) {
+      return error.detail;
+    }
+  }
+
+  return 'Не вдалося завантажити інформацію про рукопис. Спробуйте оновити сторінку.';
+}
+
+export function ManuscriptDetailsPage() {
+  const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const rawTab = searchParams.get('tab');
+  const activeTab: ManuscriptTabKey = isManuscriptTabKey(rawTab) ? rawTab : 'overview';
+
+  const { data: currentUser } = useCurrentUserQuery();
+  const { data: manuscript, isLoading, isError, error } = useManuscriptQuery(id);
+
+  const role = currentUser?.role;
+  const backLabel =
+    role === 'AUTHOR'
+      ? 'Мої рукописи'
+      : role === 'EDITOR' || role === 'DESIGNER'
+        ? 'Призначені рукописи'
+        : 'Рукописи';
+
+  const tabs: TabConfig[] = [
+    { key: 'overview', label: 'Огляд' },
+    { key: 'chapters', label: 'Розділи' },
+    { key: 'discussions', label: 'Обговорення' },
+    { key: 'cover', label: 'Обкладинка' },
+    { key: 'contract', label: 'Контракт' },
+  ];
+
+  const handleTabChange = (tab: ManuscriptTabKey) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'overview') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
+        <div className="mb-3 h-4 w-28 animate-pulse rounded bg-muted" />
+        <div className="mb-7 flex items-center justify-between gap-4">
+          <div className="h-9 w-72 animate-pulse rounded bg-muted" />
+          <div className="h-8 w-36 animate-pulse rounded-full bg-muted" />
+        </div>
+        <div className="mb-7 h-10 w-full animate-pulse rounded bg-muted" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <div className="h-64 animate-pulse rounded-xl border border-border bg-muted/60" />
+          <div className="h-44 animate-pulse rounded-xl border border-border bg-muted/60" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !manuscript) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
+        <Link
+          to="/manuscripts"
+          className="mb-5 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>{backLabel}</span>
+        </Link>
+
+        <div className="rounded-xl border border-destructive/40 bg-muted p-6 text-sm text-destructive">
+          {getErrorMessage(error)}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
+      {/* Повернення до списку */}
+      <Link
+        to="/manuscripts"
+        className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+      >
+        <ArrowLeft className="size-3.5" />
+        <span>{backLabel}</span>
+      </Link>
+
+      {/* Заголовок і статус */}
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold tracking-tight text-primary">
+          {manuscript.title || 'Без назви'}
+        </h1>
+
+        <ManuscriptStatusBadge status={manuscript.status} className="h-8 px-5" />
+      </div>
+
+      {/* Вкладки */}
+      <nav
+        aria-label="Розділи рукопису"
+        className="mb-7 flex items-center gap-3 overflow-x-auto border-b border-border sm:gap-6"
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.key;
+
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => handleTabChange(tab.key)}
+              className={cn(
+                'relative flex shrink-0 items-center gap-2 px-4 pb-3 text-sm transition-colors sm:px-7',
+                isActive
+                  ? 'font-semibold text-accent'
+                  : 'font-medium text-foreground hover:text-primary',
+              )}
+            >
+              <span>{tab.label}</span>
+
+              {typeof tab.count === 'number' && tab.count > 0 && (
+                <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] leading-none font-semibold text-accent-foreground">
+                  {tab.count}
+                </span>
+              )}
+
+              {tab.hasDot && <span aria-hidden="true" className="size-2 rounded-full bg-accent" />}
+
+              {isActive && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent" />}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Вміст активної вкладки */}
+      {activeTab === 'overview' && (
+        <ManuscriptOverviewTab manuscript={manuscript} isChiefEditor={role === 'CHIEF_EDITOR'} />
+      )}
+
+      {activeTab === 'chapters' && (
+        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
+          Розділи рукопису з&apos;являться на цьому етапі.
+        </div>
+      )}
+
+      {activeTab === 'discussions' && (
+        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
+          Обговорення та правки за розділами з&apos;являться тут.
+        </div>
+      )}
+
+      {activeTab === 'cover' && (
+        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
+          Версії обкладинки з&apos;являться тут.
+        </div>
+      )}
+
+      {activeTab === 'contract' && (
+        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
+          Умови та статус контракту з&apos;являться тут.
+        </div>
+      )}
+    </div>
+  );
+}

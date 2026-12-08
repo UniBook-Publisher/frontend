@@ -1,6 +1,10 @@
+import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router';
+
 import {
   formatNotificationDate,
   formatNotificationType,
+  getNotificationTargetUrl,
   type NotificationItem,
 } from '@/entities/notification/model/notification-helpers';
 import { cn } from '@/shared/lib/utils';
@@ -19,23 +23,48 @@ export function NotificationCard({
   const isRead = Boolean(notification.is_read);
   const formattedDate = formatNotificationDate(notification.created_at);
   const typeLabel = formatNotificationType(notification.type);
+  const targetUrl = getNotificationTargetUrl(notification);
+
+  const handleNavigate = () => {
+    if (!isRead && notification.id) {
+      onMarkAsRead(notification.id);
+    }
+  };
 
   return (
     <article
       className={cn(
-        'rounded-xl border px-5 py-4 transition-colors sm:px-6',
+        'group relative rounded-xl border px-5 py-4 transition-colors sm:px-6',
         isRead ? 'border-border/60 bg-background' : 'border-border bg-muted',
+        targetUrl &&
+          (isRead
+            ? 'hover:border-primary/50 hover:bg-muted/40'
+            : 'hover:border-primary/50 hover:bg-card/80'),
       )}
     >
+      {targetUrl && (
+        <Link
+          to={targetUrl}
+          onClick={handleNavigate}
+          aria-label={`Перейти до рукопису: ${notification.title || 'Сповіщення'}`}
+          className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none"
+        />
+      )}
+
       {/* Верхній рядок: заголовок, бейдж типу та дата */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <h2
           className={cn(
-            'text-sm font-bold sm:text-[15px]',
-            isRead ? 'font-semibold text-muted-foreground' : 'text-primary',
+            'inline-flex items-center gap-1.5 text-sm font-bold transition-colors sm:text-[15px]',
+            isRead
+              ? 'font-semibold text-muted-foreground group-hover:text-primary'
+              : 'text-primary group-hover:text-accent',
           )}
         >
-          {notification.title || 'Сповіщення'}
+          <span>{notification.title || 'Сповіщення'}</span>
+          {targetUrl && (
+            <ArrowUpRight className="size-3.5 shrink-0 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+          )}
         </h2>
 
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-6">
@@ -78,7 +107,7 @@ export function NotificationCard({
             type="button"
             disabled={isMarkingRead}
             onClick={() => onMarkAsRead(notification.id!)}
-            className="shrink-0 self-start text-xs font-medium text-accent transition-opacity hover:underline disabled:opacity-50 sm:self-end"
+            className="relative z-10 shrink-0 self-start text-xs font-medium text-accent transition-opacity hover:underline disabled:opacity-50 sm:self-end"
           >
             Позначити як прочитане
           </button>

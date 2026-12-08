@@ -53,6 +53,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/manuscripts/{id}/team/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign or replace a team member
+         * @description Assigns or replaces the editor or designer assigned to the manuscript. Chief editor only
+         */
+        put: operations["replaceTeamMember"];
+        post?: never;
+        /**
+         * Unassign a team member
+         * @description Removes the currently assigned editor or designer from the manuscript. Chief editor only
+         */
+        delete: operations["unassignTeamMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/genres/{id}": {
         parameters: {
             query?: never;
@@ -881,6 +905,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/manuscripts/team/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get workers workload
+         * @description Returns editors or designers with their current active projects count and list. Chief editor only
+         */
+        get: operations["getWorkersWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/manuscripts/my": {
         parameters: {
             query?: never;
@@ -1066,6 +1110,13 @@ export interface components {
              */
             genreIds: string[];
         };
+        AssignedMemberResponse: {
+            /** Format: uuid */
+            user_id?: string;
+            display_name?: string;
+            /** Format: date-time */
+            assigned_at?: string;
+        };
         GenreResponse: {
             /** Format: uuid */
             genre_id?: string;
@@ -1078,6 +1129,8 @@ export interface components {
             /** Format: uuid */
             author_id?: string;
             author_display_name?: string;
+            assignedEditor?: components["schemas"]["AssignedMemberResponse"];
+            assignedDesigner?: components["schemas"]["AssignedMemberResponse"];
             /** @enum {string} */
             status?: "SUBMITTED" | "POSTPONED" | "IN_PROGRESS" | "TEXT_APPROVED" | "IN_DESIGN" | "PUBLISHED" | "REJECTED";
             genres?: components["schemas"]["GenreResponse"][];
@@ -1085,6 +1138,27 @@ export interface components {
             draft_file_url?: string;
             /** Format: date-time */
             submitted_at?: string;
+        };
+        /** @description Request to assign or replace a team member for a specific manuscript role */
+        AssignTeamMemberRequest: {
+            /**
+             * Format: uuid
+             * @description ID of the user to assign
+             * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
+             */
+            user_id: string;
+        };
+        TeamAssignmentResponse: {
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: uuid */
+            manuscript_id?: string;
+            /** Format: uuid */
+            user_id?: string;
+            /** @enum {string} */
+            role?: "AUTHOR" | "EDITOR" | "DESIGNER" | "CHIEF_EDITOR" | "ACCOUNTANT" | "ADMIN";
+            /** Format: date-time */
+            assigned_at?: string;
         };
         /** @description Request to create or rename a genre */
         GenreRequest: {
@@ -1556,6 +1630,23 @@ export interface components {
             /** Format: date-time */
             timestamp?: string;
         };
+        ActiveProjectSummary: {
+            /** Format: uuid */
+            manuscript_id?: string;
+            title?: string;
+            /** @enum {string} */
+            status?: "SUBMITTED" | "POSTPONED" | "IN_PROGRESS" | "TEXT_APPROVED" | "IN_DESIGN" | "PUBLISHED" | "REJECTED";
+        };
+        WorkerWorkloadResponse: {
+            /** Format: uuid */
+            user_id?: string;
+            display_name?: string;
+            /** @enum {string} */
+            role?: "AUTHOR" | "EDITOR" | "DESIGNER" | "CHIEF_EDITOR" | "ACCOUNTANT" | "ADMIN";
+            /** Format: int32 */
+            active_projects_count?: number;
+            active_projects?: components["schemas"]["ActiveProjectSummary"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -1748,6 +1839,124 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Manuscript not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    replaceTeamMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Manuscript ID
+                 * @example 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                 */
+                id: string;
+                /**
+                 * @description Team role slot (EDITOR or DESIGNER)
+                 * @example EDITOR
+                 */
+                role: "AUTHOR" | "EDITOR" | "DESIGNER" | "CHIEF_EDITOR" | "ACCOUNTANT" | "ADMIN";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignTeamMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Team member assigned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamAssignmentResponse"];
+                };
+            };
+            /** @description Request validation error or invalid role */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Only the chief editor can manage manuscript team */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Manuscript not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    unassignTeamMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Manuscript ID
+                 * @example 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                 */
+                id: string;
+                /**
+                 * @description Team role slot (EDITOR or DESIGNER)
+                 * @example EDITOR
+                 */
+                role: "AUTHOR" | "EDITOR" | "DESIGNER" | "CHIEF_EDITOR" | "ACCOUNTANT" | "ADMIN";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team member unassigned */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid team role */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Only the chief editor can manage manuscript team */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
             };
             /** @description Manuscript not found */
             404: {
@@ -4152,6 +4361,50 @@ export interface operations {
             };
             /** @description Manuscript not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getWorkersWorkload: {
+        parameters: {
+            query: {
+                /**
+                 * @description Team role to inspect (EDITOR or DESIGNER)
+                 * @example EDITOR
+                 */
+                role: "AUTHOR" | "EDITOR" | "DESIGNER" | "CHIEF_EDITOR" | "ACCOUNTANT" | "ADMIN";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workload successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkerWorkloadResponse"][];
+                };
+            };
+            /** @description Unsupported role filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Only the chief editor can view team workload */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
