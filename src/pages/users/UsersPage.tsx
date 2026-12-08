@@ -79,7 +79,9 @@ export function UsersPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Пошук за ім'ям..."
               aria-label="Пошук користувача за ім'ям"
-              className="flex h-9 w-full rounded-md border border-input bg-transparent pr-8 pl-9 text-sm text-foreground transition-colors placeholder:text-muted-foreground hover:border-primary/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none sm:w-64"
+              className="flex h-9 w-full rounded-md border border-input bg-transparent pr-8 pl-9 text-sm
+              text-foreground transition-colors hover:border-primary/60 focus-visible:ring-2
+              focus-visible:ring-primary/20 focus-visible:outline-none sm:w-64"
             />
             {searchQuery && (
               <button
@@ -97,7 +99,9 @@ export function UsersPage() {
             aria-label="Фільтр за роллю"
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value as UserRole | 'ALL')}
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground transition-colors hover:border-primary/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none sm:w-52"
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground
+            transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20
+            focus-visible:outline-none sm:w-52"
           >
             <option value="ALL">Усі ролі</option>
             {FILTER_ROLES.map((roleKey) => (

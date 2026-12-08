@@ -6,6 +6,9 @@ import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 import { RouteErrorPage } from '@/pages/errors/RouteErrorPage';
 import { GenresPage } from '@/pages/genres/GenresPage.tsx';
 import { LoginPage } from '@/pages/login/LoginPage';
+import { ManuscriptDetailsPage } from '@/pages/manuscript-details/ManuscriptDetailsPage.tsx';
+import { ManuscriptDraftPage } from '@/pages/manuscript-details/ManuscriptDraftPage.tsx';
+import { ManuscriptsPage } from '@/pages/manuscripts/ManuscriptsPage.tsx';
 import { NotificationsPage } from '@/pages/notifications/NotificationsPage.tsx';
 import { ProfilePage } from '@/pages/profile/ProfilePage';
 import { RegisterPage } from '@/pages/register/RegisterPage';
@@ -32,6 +35,9 @@ export const router = createBrowserRouter([
             element: <MainLayout />,
             children: [
               { index: true, element: <Navigate to="/profile" replace /> },
+              { path: '/manuscripts', element: <ManuscriptsPage /> },
+              { path: '/manuscripts/:id', element: <ManuscriptDetailsPage /> },
+              { path: '/manuscripts/:id/draft', element: <ManuscriptDraftPage /> },
               { path: '/profile', element: <ProfilePage /> },
               { path: '/users/:id', element: <UserProfilePage /> },
               { path: '/notifications', element: <NotificationsPage /> },

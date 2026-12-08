@@ -29,3 +29,10 @@ export function formatNotificationDate(isoDate?: string): string {
   if (Number.isNaN(parsed.getTime())) return '';
   return notificationDateFormatter.format(parsed);
 }
+
+export function getNotificationTargetUrl(notification: NotificationItem): string | null {
+  const targetId = notification.target_id?.trim();
+  if (!targetId) return null;
+
+  return `/manuscripts/${targetId}`;
+}

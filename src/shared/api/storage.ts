@@ -80,19 +80,29 @@ export async function fetchStorageFileBlob(pathOrUrl: string): Promise<Blob> {
 export async function openStorageFile(pathOrUrl: string): Promise<void> {
   const resolvedUrl = await resolveStorageFileUrl(pathOrUrl);
   const rawStoragePath = extractRawStoragePath(resolvedUrl);
+  const needsCharsetFix = isTextPreviewFile(pathOrUrl) || isTextPreviewFile(resolvedUrl);
 
-  if (rawStoragePath === null && isHttpUrl(resolvedUrl)) {
+  if (rawStoragePath === null && isHttpUrl(resolvedUrl) && !needsCharsetFix) {
     window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
     return;
   }
 
-  const blob = await fetchStorageFileBlob(resolvedUrl);
-  const objectUrl = URL.createObjectURL(blob);
-  window.open(objectUrl, '_blank', 'noopener,noreferrer');
+  try {
+    const rawBlob = await fetchStorageFileBlob(resolvedUrl);
+    const blob = normalizeBlobForPreview(rawBlob, pathOrUrl);
+    const objectUrl = URL.createObjectURL(blob);
+    window.open(objectUrl, '_blank', 'noopener,noreferrer');
 
-  window.setTimeout(() => {
-    URL.revokeObjectURL(objectUrl);
-  }, 60_000);
+    window.setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+    }, 60_000);
+  } catch (error) {
+    if (rawStoragePath === null && isHttpUrl(resolvedUrl)) {
+      window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    throw error;
+  }
 }
 
 export async function downloadStorageFile(pathOrUrl: string, fileName?: string): Promise<void> {
@@ -154,4 +164,28 @@ export function useStorageFileUrl(pathOrUrl?: string | null) {
     isLoading: query.isLoading,
     isError: query.isError,
   };
+}
+
+function isTextPreviewFile(pathOrUrl: string): boolean {
+  const fileName = extractFileNameFromPath(pathOrUrl, '').toLowerCase();
+  return fileName.endsWith('.md') || fileName.endsWith('.txt');
+}
+
+function normalizeBlobForPreview(blob: Blob, pathOrUrl: string): Blob {
+  const currentType = blob.type.toLowerCase();
+
+  if (
+    isTextPreviewFile(pathOrUrl) ||
+    (currentType.startsWith('text/') && !currentType.includes('charset='))
+  ) {
+    const baseType =
+      currentType.startsWith('text/') &&
+      !extractFileNameFromPath(pathOrUrl, '').toLowerCase().endsWith('.md')
+        ? blob.type.split(';')[0]
+        : 'text/plain';
+
+    return new Blob([blob], { type: `${baseType};charset=utf-8` });
+  }
+
+  return blob;
 }
