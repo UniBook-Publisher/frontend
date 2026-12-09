@@ -1,24 +1,65 @@
-import { ArrowUpRight, Clock, UserCheck, XCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Palette,
+  Search,
+  UserCheck,
+  XCircle,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { toast } from 'sonner';
 
-import type { ManuscriptItem } from '@/entities/manuscript/api/use-manuscripts';
+import {
+  type ManuscriptItem,
+  useAssignDesignerMutation,
+  useWorkersWorkloadQuery,
+} from '@/entities/manuscript/api/use-manuscripts';
 import { formatManuscriptDateTime } from '@/entities/manuscript/model/manuscript-helpers';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/button';
 
+import { FinalizeTextModal } from './FinalizeTextModal';
 import { ManuscriptVerdictModal, type ManuscriptVerdictType } from './ManuscriptVerdictModal';
+import { WorkerOptionCard } from './WorkerOptionCard';
 
 type AssignedMember = components['schemas']['AssignedMemberResponse'];
 
 type ManuscriptOverviewTabProps = {
   manuscript: ManuscriptItem;
   isChiefEditor?: boolean;
+  isAssignedEditor?: boolean;
+  openThreadsCount?: number;
+  chaptersCount?: number;
 };
 
 const VALID_VERDICTS: readonly ManuscriptVerdictType[] = ['approve', 'postpone', 'reject'];
 
 function isVerdictType(value: string | null): value is ManuscriptVerdictType {
   return Boolean(value && VALID_VERDICTS.includes(value as ManuscriptVerdictType));
+}
+
+function getAssignDesignerErrorMessage(error: unknown): string {
+  if (error && typeof error === 'object') {
+    if ('detail' in error && typeof error.detail === 'string' && error.detail.trim()) {
+      return error.detail;
+    }
+    const status = 'status' in error ? Number(error.status) : undefined;
+    if (status === 403) {
+      return 'Лише головний редактор може призначати дизайнера обкладинки.';
+    }
+    if (status === 422) {
+      return 'Призначення дизайнера недоступне для поточного статусу рукопису.';
+    }
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+  }
+
+  return 'Не вдалося призначити дизайнера обкладинки.';
 }
 
 type AssignedMemberFieldProps = {
@@ -54,16 +95,50 @@ function AssignedMemberField({ label, member }: AssignedMemberFieldProps) {
 export function ManuscriptOverviewTab({
   manuscript,
   isChiefEditor = false,
+  isAssignedEditor = false,
+  openThreadsCount = 0,
+  chaptersCount = 0,
 }: ManuscriptOverviewTabProps) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
+  const [selectedDesignerId, setSelectedDesignerId] = useState('');
+  const [designerSearch, setDesignerSearch] = useState('');
 
   const submittedDateTime = formatManuscriptDateTime(manuscript.submitted_at);
   const canOpenDraft = Boolean(manuscript.manuscript_id && manuscript.draft_file_url);
 
   const isSubmitted = manuscript.status === 'SUBMITTED';
   const isPostponed = manuscript.status === 'POSTPONED';
+  const isInProgress = manuscript.status === 'IN_PROGRESS';
+  const isTextApproved = manuscript.status === 'TEXT_APPROVED';
+
   const showChiefEditorActions =
     isChiefEditor && Boolean(manuscript.manuscript_id) && (isSubmitted || isPostponed);
+
+  const showEditorFinalizeSection =
+    isAssignedEditor && Boolean(manuscript.manuscript_id) && isInProgress;
+
+  const showAssignDesignerSection =
+    isChiefEditor && Boolean(manuscript.manuscript_id) && isTextApproved;
+
+  const {
+    data: designers = [],
+    isLoading: isDesignersLoading,
+    isError: isDesignersError,
+  } = useWorkersWorkloadQuery('DESIGNER', showAssignDesignerSection);
+
+  const assignDesignerMutation = useAssignDesignerMutation(manuscript.manuscript_id ?? '');
+
+  const filteredDesigners = useMemo(() => {
+    const query = designerSearch.trim().toLowerCase();
+    const sorted = [...designers].sort(
+      (a, b) => (a.active_projects_count ?? 0) - (b.active_projects_count ?? 0),
+    );
+
+    if (!query) return sorted;
+
+    return sorted.filter((designer) => (designer.display_name ?? '').toLowerCase().includes(query));
+  }, [designers, designerSearch]);
 
   const rawVerdict = searchParams.get('verdict');
   const parsedVerdict = isVerdictType(rawVerdict) ? rawVerdict : null;
@@ -114,10 +189,33 @@ export function ManuscriptOverviewTab({
     );
   };
 
+  const handleSelectDesigner = (designerId: string) => {
+    if (assignDesignerMutation.isPending) return;
+    setSelectedDesignerId(designerId);
+  };
+
+  const handleAssignDesigner = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedDesignerId || assignDesignerMutation.isPending) return;
+
+    try {
+      await assignDesignerMutation.mutateAsync(selectedDesignerId);
+      toast.success('Дизайнера обкладинки призначено.');
+      setSelectedDesignerId('');
+      setDesignerSearch('');
+    } catch (error) {
+      toast.error(getAssignDesignerErrorMessage(error));
+    }
+  };
+
+  const hasBlockingOpenThreads = openThreadsCount > 0;
+  const hasNoChapters = chaptersCount === 0;
+  const canFinalizeNow = !hasBlockingOpenThreads && !hasNoChapters;
+
   return (
     <>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        {/* Ліва колонка: інформація про рукопис + дії головного редактора */}
+        {/* Ліва колонка: інформація про рукопис + дії за роллю */}
         <div className="space-y-6">
           <section className="rounded-xl border border-border bg-background p-6">
             <h2 className="mb-3 text-base font-bold text-primary">Про рукопис</h2>
@@ -212,6 +310,150 @@ export function ManuscriptOverviewTab({
               </div>
             </section>
           )}
+
+          {showEditorFinalizeSection && (
+            <section className="rounded-xl border border-border bg-background p-6">
+              <div className="mb-4">
+                <h2 className="text-base font-bold text-primary">Завершення редактури</h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Коли всі розділи вичитані та всі обговорення закриті, затвердьте фінальний текст
+                  рукопису для передачі на етап дизайну обкладинки.
+                </p>
+              </div>
+
+              {hasBlockingOpenThreads && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted px-3.5 py-2.5 text-xs text-foreground">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-accent" />
+                  <div>
+                    <p>
+                      Неможливо завершити редактуру, поки є відкриті обговорення ({openThreadsCount}
+                      ).
+                    </p>
+                    <Link
+                      to={`/manuscripts/${manuscript.manuscript_id}?tab=discussions`}
+                      className="mt-1 inline-block font-semibold text-accent hover:underline"
+                    >
+                      Перейти до обговорень
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {!hasBlockingOpenThreads && hasNoChapters && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted px-3.5 py-2.5 text-xs text-foreground">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-accent" />
+                  <p>У рукописі ще немає жодного розділу для затвердження.</p>
+                </div>
+              )}
+
+              <Button
+                type="button"
+                variant="accent"
+                size="sm"
+                disabled={!canFinalizeNow}
+                onClick={() => setIsFinalizeModalOpen(true)}
+                className="h-9 rounded-full px-5 text-xs font-semibold"
+              >
+                <CheckCircle2 className="size-3.5" />
+                <span>Завершити редактуру</span>
+              </Button>
+            </section>
+          )}
+
+          {showAssignDesignerSection && (
+            <section className="rounded-xl border border-border bg-background p-6">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-primary">
+                    Призначення дизайнера обкладинки
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Текст рукопису затверджено. Оберіть дизайнера, щоб перевести рукопис у роботу
+                    над обкладинкою.
+                  </p>
+                </div>
+                <span className="text-[11px] text-muted-foreground">
+                  Відсортовано за поточним навантаженням
+                </span>
+              </div>
+
+              <form onSubmit={(event) => void handleAssignDesigner(event)} className="space-y-4">
+                {designers.length > 4 && (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      type="text"
+                      value={designerSearch}
+                      onChange={(event) => setDesignerSearch(event.target.value)}
+                      placeholder="Пошук дизайнера за ім'ям..."
+                      aria-label="Пошук дизайнера за ім'ям"
+                      className="h-9 w-full rounded-md border border-input bg-transparent pr-3 pl-8 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
+                    />
+                  </div>
+                )}
+
+                {isDesignersLoading ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3].map((item) => (
+                      <div
+                        key={item}
+                        className="h-14 animate-pulse rounded-xl border border-border bg-muted/60"
+                      />
+                    ))}
+                  </div>
+                ) : isDesignersError ? (
+                  <div className="rounded-xl border border-destructive/40 bg-muted p-4 text-xs text-destructive">
+                    Не вдалося завантажити список дизайнерів.
+                  </div>
+                ) : filteredDesigners.length === 0 ? (
+                  <div className="rounded-xl border border-border bg-muted/40 p-5 text-center text-xs text-muted-foreground">
+                    {designers.length === 0
+                      ? 'У системі ще немає зареєстрованих дизайнерів.'
+                      : 'Дизайнерів за вашим запитом не знайдено.'}
+                  </div>
+                ) : (
+                  <div
+                    role="group"
+                    aria-label="Оберіть дизайнера обкладинки"
+                    className="max-h-72 space-y-2 overflow-y-auto pr-1"
+                  >
+                    {filteredDesigners.map((designer, index) => (
+                      <WorkerOptionCard
+                        key={designer.user_id ?? `designer-${index}`}
+                        worker={designer}
+                        isSelected={
+                          Boolean(designer.user_id) && selectedDesignerId === designer.user_id
+                        }
+                        onSelect={handleSelectDesigner}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    variant="accent"
+                    size="sm"
+                    disabled={!selectedDesignerId || assignDesignerMutation.isPending}
+                    className="h-9 rounded-full px-5 text-xs font-semibold"
+                  >
+                    {assignDesignerMutation.isPending ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        <span>Призначення...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Palette className="size-3.5" />
+                        <span>Призначити дизайнера</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </section>
+          )}
         </div>
 
         {/* Права картка: призначена команда */}
@@ -239,6 +481,14 @@ export function ManuscriptOverviewTab({
           allowPostpone={isSubmitted}
           onEditorChange={handleEditorChange}
           onClose={closeVerdictModal}
+        />
+      )}
+
+      {showEditorFinalizeSection && isFinalizeModalOpen && manuscript.manuscript_id && (
+        <FinalizeTextModal
+          manuscriptId={manuscript.manuscript_id}
+          manuscriptTitle={manuscript.title}
+          onClose={() => setIsFinalizeModalOpen(false)}
         />
       )}
     </>
