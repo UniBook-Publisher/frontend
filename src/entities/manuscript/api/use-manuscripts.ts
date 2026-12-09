@@ -223,3 +223,52 @@ export function useRejectManuscriptMutation() {
     },
   });
 }
+
+export function useFinalizeManuscriptTextMutation(manuscriptId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.POST('/api/v1/manuscripts/{id}/finalize-text', {
+        params: {
+          path: { id: manuscriptId },
+        },
+      });
+
+      if (!data) {
+        throw new Error('Не вдалося завершити редактуру рукопису');
+      }
+
+      return data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['manuscripts'] });
+    },
+  });
+}
+
+export function useAssignDesignerMutation(manuscriptId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (designerId: string) => {
+      const { data } = await apiClient.POST('/api/v1/manuscripts/{id}/assign-designer', {
+        params: {
+          path: { id: manuscriptId },
+        },
+        body: {
+          designer_id: designerId,
+        },
+      });
+
+      if (!data) {
+        throw new Error('Не вдалося призначити дизайнера обкладинки');
+      }
+
+      return data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['manuscripts'] });
+    },
+  });
+}
