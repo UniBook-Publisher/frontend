@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowUpRight,
+  BookCheck,
   CheckCircle2,
   Clock,
   Loader2,
@@ -13,6 +14,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
+import { useCoverVersionsQuery } from '@/entities/manuscript/api/use-cover-versions';
 import {
   type ManuscriptItem,
   useAssignDesignerMutation,
@@ -24,6 +26,7 @@ import { Button } from '@/shared/ui/button';
 
 import { FinalizeTextModal } from './FinalizeTextModal';
 import { ManuscriptVerdictModal, type ManuscriptVerdictType } from './ManuscriptVerdictModal';
+import { PublishManuscriptModal } from './PublishManuscriptModal';
 import { WorkerOptionCard } from './WorkerOptionCard';
 
 type AssignedMember = components['schemas']['AssignedMemberResponse'];
@@ -101,6 +104,7 @@ export function ManuscriptOverviewTab({
 }: ManuscriptOverviewTabProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [selectedDesignerId, setSelectedDesignerId] = useState('');
   const [designerSearch, setDesignerSearch] = useState('');
 
@@ -111,6 +115,7 @@ export function ManuscriptOverviewTab({
   const isPostponed = manuscript.status === 'POSTPONED';
   const isInProgress = manuscript.status === 'IN_PROGRESS';
   const isTextApproved = manuscript.status === 'TEXT_APPROVED';
+  const isInDesign = manuscript.status === 'IN_DESIGN';
 
   const showChiefEditorActions =
     isChiefEditor && Boolean(manuscript.manuscript_id) && (isSubmitted || isPostponed);
@@ -121,11 +126,24 @@ export function ManuscriptOverviewTab({
   const showAssignDesignerSection =
     isChiefEditor && Boolean(manuscript.manuscript_id) && isTextApproved;
 
+  const showChiefEditorPublishSection =
+    isChiefEditor && Boolean(manuscript.manuscript_id) && isInDesign;
+
   const {
     data: designers = [],
     isLoading: isDesignersLoading,
     isError: isDesignersError,
   } = useWorkersWorkloadQuery('DESIGNER', showAssignDesignerSection);
+
+  const { data: coverVersions = [], isLoading: isCoverVersionsLoading } = useCoverVersionsQuery(
+    manuscript.manuscript_id ?? '',
+    showChiefEditorPublishSection,
+  );
+
+  const approvedCoverVersion = useMemo(
+    () => coverVersions.find((item) => Boolean(item.is_approved)),
+    [coverVersions],
+  );
 
   const assignDesignerMutation = useAssignDesignerMutation(manuscript.manuscript_id ?? '');
 
@@ -211,6 +229,7 @@ export function ManuscriptOverviewTab({
   const hasBlockingOpenThreads = openThreadsCount > 0;
   const hasNoChapters = chaptersCount === 0;
   const canFinalizeNow = !hasBlockingOpenThreads && !hasNoChapters;
+  const canPublishNow = !isCoverVersionsLoading && Boolean(approvedCoverVersion);
 
   return (
     <>
@@ -454,6 +473,58 @@ export function ManuscriptOverviewTab({
               </form>
             </section>
           )}
+
+          {showChiefEditorPublishSection && (
+            <section className="rounded-xl border border-border bg-background p-6">
+              <div className="mb-4">
+                <h2 className="text-base font-bold text-primary">Завершення роботи над книгою</h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Після затвердження обкладинки автором ви можете опублікувати книгу та активувати
+                  контракт.
+                </p>
+              </div>
+
+              {isCoverVersionsLoading ? (
+                <div className="mb-4 h-12 animate-pulse rounded-lg border border-border bg-muted/60" />
+              ) : !approvedCoverVersion ? (
+                <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted px-3.5 py-2.5 text-xs text-foreground">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-accent" />
+                  <div>
+                    <p>
+                      Завершити книгу можна лише після того, як автор затвердить один із варіантів
+                      обкладинки.
+                    </p>
+                    <Link
+                      to={`/manuscripts/${manuscript.manuscript_id}?tab=cover`}
+                      className="mt-1 inline-block font-semibold text-accent hover:underline"
+                    >
+                      Перейти до обкладинки
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-emerald-600/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-800">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                  <p>
+                    Автором затверджено обкладинку (Версія {approvedCoverVersion.version_number}).
+                    Книга готова до публікації.
+                  </p>
+                </div>
+              )}
+
+              <Button
+                type="button"
+                variant="accent"
+                size="sm"
+                disabled={!canPublishNow}
+                onClick={() => setIsPublishModalOpen(true)}
+                className="h-9 rounded-full px-5 text-xs font-semibold"
+              >
+                <BookCheck className="size-3.5" />
+                <span>Опублікувати книгу</span>
+              </Button>
+            </section>
+          )}
         </div>
 
         {/* Права картка: призначена команда */}
@@ -489,6 +560,15 @@ export function ManuscriptOverviewTab({
           manuscriptId={manuscript.manuscript_id}
           manuscriptTitle={manuscript.title}
           onClose={() => setIsFinalizeModalOpen(false)}
+        />
+      )}
+
+      {showChiefEditorPublishSection && isPublishModalOpen && manuscript.manuscript_id && (
+        <PublishManuscriptModal
+          manuscriptId={manuscript.manuscript_id}
+          manuscriptTitle={manuscript.title}
+          approvedCoverVersion={approvedCoverVersion?.version_number}
+          onClose={() => setIsPublishModalOpen(false)}
         />
       )}
     </>
