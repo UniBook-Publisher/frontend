@@ -4,16 +4,20 @@ import { Link, useParams, useSearchParams } from 'react-router';
 
 import { useChaptersQuery } from '@/entities/chapter/api/use-chapters';
 import { useManuscriptThreadsQuery } from '@/entities/chapter/api/use-threads';
+import { useCoverVersionsQuery } from '@/entities/manuscript/api/use-cover-versions';
 import { useManuscriptQuery } from '@/entities/manuscript/api/use-manuscripts';
 import { ManuscriptStatusBadge } from '@/entities/manuscript/ui/ManuscriptStatusBadge';
 import { useCurrentUserQuery } from '@/entities/user/api/use-current-user';
 import { cn } from '@/shared/lib/utils';
 
+import { ManuscriptAuditLogTab } from './ui/ManuscriptAuditLogTab';
 import { ManuscriptChaptersTab } from './ui/ManuscriptChaptersTab';
+import { ManuscriptCoverTab } from './ui/ManuscriptCoverTab';
 import { ManuscriptOverviewTab } from './ui/ManuscriptOverviewTab';
 import { ManuscriptThreadsTab } from './ui/ManuscriptThreadsTab';
 
-type ManuscriptTabKey = 'overview' | 'chapters' | 'discussions' | 'cover' | 'contract';
+type ManuscriptTabKey =
+  'overview' | 'chapters' | 'discussions' | 'cover' | 'contract' | 'audit-log';
 
 type TabConfig = {
   key: ManuscriptTabKey;
@@ -28,6 +32,7 @@ const VALID_TABS: readonly ManuscriptTabKey[] = [
   'discussions',
   'cover',
   'contract',
+  'audit-log',
 ];
 
 function isManuscriptTabKey(value: string | null): value is ManuscriptTabKey {
@@ -55,11 +60,16 @@ export function ManuscriptDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const rawTab = searchParams.get('tab');
-  const activeTab: ManuscriptTabKey = isManuscriptTabKey(rawTab) ? rawTab : 'overview';
-
   const { data: currentUser } = useCurrentUserQuery();
   const { data: manuscript, isLoading, isError, error } = useManuscriptQuery(id);
+
+  const role = currentUser?.role;
+  const canViewAuditLog = role === 'CHIEF_EDITOR' || role === 'ADMIN';
+
+  const rawTab = searchParams.get('tab');
+  const parsedTab: ManuscriptTabKey = isManuscriptTabKey(rawTab) ? rawTab : 'overview';
+  const activeTab: ManuscriptTabKey =
+    parsedTab === 'audit-log' && !canViewAuditLog ? 'overview' : parsedTab;
 
   const manuscriptId = manuscript?.manuscript_id ?? id ?? '';
   const { data: chapters = [] } = useChaptersQuery(manuscriptId, Boolean(manuscriptId));
@@ -79,7 +89,8 @@ export function ManuscriptDetailsPage() {
     [threads],
   );
 
-  const role = currentUser?.role;
+  const { data: coverVersions = [] } = useCoverVersionsQuery(manuscriptId, Boolean(manuscriptId));
+
   const backLabel =
     role === 'AUTHOR'
       ? 'Мої рукописи'
@@ -95,8 +106,9 @@ export function ManuscriptDetailsPage() {
     { key: 'overview', label: 'Огляд' },
     { key: 'chapters', label: 'Розділи' },
     { key: 'discussions', label: 'Обговорення', count: openThreadsCount },
-    { key: 'cover', label: 'Обкладинка' },
+    { key: 'cover', label: 'Обкладинка', count: coverVersions.length },
     { key: 'contract', label: 'Контракт' },
+    ...(canViewAuditLog ? [{ key: 'audit-log' as const, label: 'Історія змін' }] : []),
   ];
 
   const handleTabChange = (tab: ManuscriptTabKey) => {
@@ -109,6 +121,7 @@ export function ManuscriptDetailsPage() {
         } else {
           next.set('tab', tab);
         }
+
         return next;
       },
       { replace: true },
@@ -226,15 +239,21 @@ export function ManuscriptDetailsPage() {
       )}
 
       {activeTab === 'cover' && (
-        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
-          Версії обкладинки з&apos;являться тут.
-        </div>
+        <ManuscriptCoverTab
+          manuscript={manuscript}
+          userRole={currentUser?.role}
+          currentUserId={currentUser?.user_id}
+        />
       )}
 
       {activeTab === 'contract' && (
         <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
           Умови та статус контракту з&apos;являться тут.
         </div>
+      )}
+
+      {activeTab === 'audit-log' && canViewAuditLog && (
+        <ManuscriptAuditLogTab manuscript={manuscript} />
       )}
     </div>
   );
