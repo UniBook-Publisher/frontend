@@ -1,12 +1,17 @@
 import { ArrowLeft } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
+import { useChaptersQuery } from '@/entities/chapter/api/use-chapters';
+import { useManuscriptThreadsQuery } from '@/entities/chapter/api/use-threads';
 import { useManuscriptQuery } from '@/entities/manuscript/api/use-manuscripts';
 import { ManuscriptStatusBadge } from '@/entities/manuscript/ui/ManuscriptStatusBadge';
 import { useCurrentUserQuery } from '@/entities/user/api/use-current-user';
 import { cn } from '@/shared/lib/utils';
 
+import { ManuscriptChaptersTab } from './ui/ManuscriptChaptersTab';
 import { ManuscriptOverviewTab } from './ui/ManuscriptOverviewTab';
+import { ManuscriptThreadsTab } from './ui/ManuscriptThreadsTab';
 
 type ManuscriptTabKey = 'overview' | 'chapters' | 'discussions' | 'cover' | 'contract';
 
@@ -56,6 +61,24 @@ export function ManuscriptDetailsPage() {
   const { data: currentUser } = useCurrentUserQuery();
   const { data: manuscript, isLoading, isError, error } = useManuscriptQuery(id);
 
+  const manuscriptId = manuscript?.manuscript_id ?? id ?? '';
+  const { data: chapters = [] } = useChaptersQuery(manuscriptId, Boolean(manuscriptId));
+
+  const chapterIds = useMemo(
+    () =>
+      chapters
+        .map((item) => item.chapter_id)
+        .filter((chapterId): chapterId is string => Boolean(chapterId)),
+    [chapters],
+  );
+
+  const { threads } = useManuscriptThreadsQuery(chapterIds);
+
+  const openThreadsCount = useMemo(
+    () => threads.filter((thread) => thread.status === 'OPEN').length,
+    [threads],
+  );
+
   const role = currentUser?.role;
   const backLabel =
     role === 'AUTHOR'
@@ -64,10 +87,14 @@ export function ManuscriptDetailsPage() {
         ? 'Призначені рукописи'
         : 'Рукописи';
 
+  const isAssignedEditor =
+    role === 'EDITOR' &&
+    Boolean(currentUser?.user_id && manuscript?.assignedEditor?.user_id === currentUser.user_id);
+
   const tabs: TabConfig[] = [
     { key: 'overview', label: 'Огляд' },
     { key: 'chapters', label: 'Розділи' },
-    { key: 'discussions', label: 'Обговорення' },
+    { key: 'discussions', label: 'Обговорення', count: openThreadsCount },
     { key: 'cover', label: 'Обкладинка' },
     { key: 'contract', label: 'Контракт' },
   ];
@@ -76,6 +103,7 @@ export function ManuscriptDetailsPage() {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        next.delete('threadId');
         if (tab === 'overview') {
           next.delete('tab');
         } else {
@@ -180,19 +208,21 @@ export function ManuscriptDetailsPage() {
 
       {/* Вміст активної вкладки */}
       {activeTab === 'overview' && (
-        <ManuscriptOverviewTab manuscript={manuscript} isChiefEditor={role === 'CHIEF_EDITOR'} />
+        <ManuscriptOverviewTab
+          manuscript={manuscript}
+          isChiefEditor={role === 'CHIEF_EDITOR'}
+          isAssignedEditor={isAssignedEditor}
+          openThreadsCount={openThreadsCount}
+          chaptersCount={chapters.length}
+        />
       )}
 
       {activeTab === 'chapters' && (
-        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
-          Розділи рукопису з&apos;являться на цьому етапі.
-        </div>
+        <ManuscriptChaptersTab manuscript={manuscript} isAuthor={role === 'AUTHOR'} />
       )}
 
       {activeTab === 'discussions' && (
-        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
-          Обговорення та правки за розділами з&apos;являться тут.
-        </div>
+        <ManuscriptThreadsTab manuscript={manuscript} userRole={role} />
       )}
 
       {activeTab === 'cover' && (
