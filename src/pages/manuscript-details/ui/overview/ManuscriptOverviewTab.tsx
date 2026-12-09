@@ -14,20 +14,20 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
-import { useCoverVersionsQuery } from '@/entities/manuscript/api/use-cover-versions';
+import { useCoverVersionsQuery } from '@/entities/manuscript/api/use-cover-versions.ts';
 import {
   type ManuscriptItem,
   useAssignDesignerMutation,
   useWorkersWorkloadQuery,
-} from '@/entities/manuscript/api/use-manuscripts';
-import { formatManuscriptDateTime } from '@/entities/manuscript/model/manuscript-helpers';
+} from '@/entities/manuscript/api/use-manuscripts.ts';
+import { formatManuscriptDateTime } from '@/entities/manuscript/model/manuscript-helpers.ts';
 import type { components } from '@/shared/api/schema';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@/shared/ui/button.tsx';
 
-import { FinalizeTextModal } from './FinalizeTextModal';
-import { ManuscriptVerdictModal, type ManuscriptVerdictType } from './ManuscriptVerdictModal';
-import { PublishManuscriptModal } from './PublishManuscriptModal';
-import { WorkerOptionCard } from './WorkerOptionCard';
+import { FinalizeTextModal } from './FinalizeTextModal.tsx';
+import { ManuscriptVerdictModal, type ManuscriptVerdictType } from './ManuscriptVerdictModal.tsx';
+import { PublishManuscriptModal } from './PublishManuscriptModal.tsx';
+import { WorkerOptionCard } from './WorkerOptionCard.tsx';
 
 type AssignedMember = components['schemas']['AssignedMemberResponse'];
 

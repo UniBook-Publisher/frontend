@@ -7,10 +7,10 @@ import {
   type ChapterItem,
   useCreateChapterMutation,
   useUpdateChapterMutation,
-} from '@/entities/chapter/api/use-chapters';
-import { applyApiErrorToForm } from '@/shared/lib/form-errors';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
+} from '@/entities/chapter/api/use-chapters.ts';
+import { applyApiErrorToForm } from '@/shared/lib/form-errors.ts';
+import { cn } from '@/shared/lib/utils.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
 type ChapterFormModalProps = {
   mode: 'create' | 'edit';

@@ -1,64 +1,68 @@
-import { CheckCircle2, Loader2, X } from 'lucide-react';
+import { BookCheck, Loader2, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 
-import { useFinalizeManuscriptTextMutation } from '@/entities/manuscript/api/use-manuscripts';
-import { Button } from '@/shared/ui/button';
+import { usePublishManuscriptMutation } from '@/entities/manuscript/api/use-manuscripts.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
-type FinalizeTextModalProps = {
+type PublishManuscriptModalProps = {
   manuscriptId: string;
   manuscriptTitle?: string;
+  approvedCoverVersion?: number;
   onClose: () => void;
 };
 
-function getFinalizeErrorMessage(error: unknown): string {
+function getPublishErrorMessage(error: unknown): string {
   if (error && typeof error === 'object') {
     const status = 'status' in error ? Number(error.status) : undefined;
     const detail =
-      'detail' in error && typeof error.detail === 'string' && error.detail
+      'detail' in error && typeof error.detail === 'string' && error.detail.trim()
         ? error.detail
         : undefined;
 
     if (status === 403) {
-      return detail ?? 'Завершити редактуру може лише призначений редактор цього рукопису.';
+      return detail ?? 'Завершити та опублікувати книгу може лише головний редактор.';
     }
     if (status === 422) {
       return (
         detail ??
-        'Неможливо завершити редактуру: переконайтеся, що всі обговорення закриті та немає неприйнятих правок.'
+        'Неможливо опублікувати рукопис: переконайтеся, що рукопис у статусі «На оформленні» та має затверджену обкладинку.'
       );
     }
-    if (detail) return detail;
+    if (detail) {
+      return detail;
+    }
   }
 
-  return 'Не вдалося завершити редактуру рукопису. Спробуйте ще раз.';
+  return 'Не вдалося опублікувати книгу. Спробуйте ще раз.';
 }
 
-export function FinalizeTextModal({
+export function PublishManuscriptModal({
   manuscriptId,
   manuscriptTitle,
+  approvedCoverVersion,
   onClose,
-}: FinalizeTextModalProps) {
-  const finalizeMutation = useFinalizeManuscriptTextMutation(manuscriptId);
+}: PublishManuscriptModalProps) {
+  const publishMutation = usePublishManuscriptMutation(manuscriptId);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !finalizeMutation.isPending) {
+      if (event.key === 'Escape' && !publishMutation.isPending) {
         onClose();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, finalizeMutation.isPending]);
+  }, [onClose, publishMutation.isPending]);
 
   const handleConfirm = async () => {
     try {
-      await finalizeMutation.mutateAsync();
-      toast.success('Редактуру завершено. Текст рукопису затверджено.');
+      await publishMutation.mutateAsync();
+      toast.success('Книгу успішно опубліковано, контракт активовано.');
       onClose();
     } catch (error) {
-      toast.error(getFinalizeErrorMessage(error));
+      toast.error(getPublishErrorMessage(error));
     }
   };
 
@@ -68,7 +72,7 @@ export function FinalizeTextModal({
         type="button"
         tabIndex={-1}
         aria-label="Закрити"
-        disabled={finalizeMutation.isPending}
+        disabled={publishMutation.isPending}
         onClick={onClose}
         className="fixed inset-0 cursor-default bg-black/45"
       />
@@ -76,21 +80,21 @@ export function FinalizeTextModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="finalize-text-modal-title"
+        aria-labelledby="publish-manuscript-modal-title"
         className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-xl sm:p-7"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2
-            id="finalize-text-modal-title"
+            id="publish-manuscript-modal-title"
             className="text-xl font-bold tracking-tight text-primary"
           >
-            Завершення редактури
+            Завершення та публікація книги
           </h2>
 
           <button
             type="button"
             onClick={onClose}
-            disabled={finalizeMutation.isPending}
+            disabled={publishMutation.isPending}
             aria-label="Закрити"
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted disabled:opacity-50"
           >
@@ -105,14 +109,21 @@ export function FinalizeTextModal({
             </p>
           )}
 
+          {typeof approvedCoverVersion === 'number' && (
+            <p>
+              Затверджена обкладинка:{' '}
+              <span className="font-semibold text-primary">Версія {approvedCoverVersion}</span>
+            </p>
+          )}
+
           <p>
-            Після підтвердження рукопис перейде у статус{' '}
-            <span className="font-semibold text-primary">«Текст затверджено»</span>, а редагування
-            розділів, завантаження нових версій та створення обговорень будуть закриті.
+            Після підтвердження рукопис перейде у фінальний статус{' '}
+            <span className="font-semibold text-primary">«Опубліковано»</span>, а пов&apos;язаний
+            контракт з автором буде активовано.
           </p>
 
           <p className="text-muted-foreground">
-            Головний редактор зможе перейти до призначення дизайнера обкладинки.
+            Зміна обкладинки чи редагування матеріалів після публікації будуть закриті.
           </p>
         </div>
 
@@ -122,7 +133,7 @@ export function FinalizeTextModal({
             variant="outline"
             size="sm"
             onClick={onClose}
-            disabled={finalizeMutation.isPending}
+            disabled={publishMutation.isPending}
             className="h-9 rounded-full px-4 text-xs"
           >
             Скасувати
@@ -133,18 +144,18 @@ export function FinalizeTextModal({
             variant="accent"
             size="sm"
             onClick={() => void handleConfirm()}
-            disabled={finalizeMutation.isPending}
+            disabled={publishMutation.isPending}
             className="h-9 rounded-full px-5 text-xs font-semibold"
           >
-            {finalizeMutation.isPending ? (
+            {publishMutation.isPending ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                <span>Завершення...</span>
+                <span>Публікація...</span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="size-3.5" />
-                <span>Підтвердити фіналізацію</span>
+                <BookCheck className="size-3.5" />
+                <span>Опублікувати книгу</span>
               </>
             )}
           </Button>

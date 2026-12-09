@@ -2,9 +2,9 @@ import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 
-import { type ChapterItem, useDeleteChapterMutation } from '@/entities/chapter/api/use-chapters';
-import { ApiError } from '@/shared/api/problem-detail';
-import { Button } from '@/shared/ui/button';
+import { type ChapterItem, useDeleteChapterMutation } from '@/entities/chapter/api/use-chapters.ts';
+import { ApiError } from '@/shared/api/problem-detail.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
 type DeleteChapterModalProps = {
   manuscriptId: string;

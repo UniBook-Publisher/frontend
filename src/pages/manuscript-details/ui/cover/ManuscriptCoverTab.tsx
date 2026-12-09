@@ -10,18 +10,18 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { formatRevisionDate } from '@/entities/chapter/api/use-revisions';
+import { formatRevisionDate } from '@/entities/chapter/api/use-revisions.ts';
 import {
   type CoverVersionItem,
   useApproveCoverVersionMutation,
   useCoverVersionsQuery,
-} from '@/entities/manuscript/api/use-cover-versions';
-import type { ManuscriptItem } from '@/entities/manuscript/api/use-manuscripts';
-import { useStorageFileUrl } from '@/shared/api/storage';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
+} from '@/entities/manuscript/api/use-cover-versions.ts';
+import type { ManuscriptItem } from '@/entities/manuscript/api/use-manuscripts.ts';
+import { useStorageFileUrl } from '@/shared/api/storage.ts';
+import { cn } from '@/shared/lib/utils.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
-import { UploadCoverModal } from './UploadCoverModal';
+import { UploadCoverModal } from './UploadCoverModal.tsx';
 
 type ManuscriptCoverTabProps = {
   manuscript: ManuscriptItem;

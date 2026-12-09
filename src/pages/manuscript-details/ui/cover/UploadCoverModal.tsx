@@ -2,9 +2,9 @@ import { ImagePlus, Loader2, X } from 'lucide-react';
 import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { useUploadCoverVersionMutation } from '@/entities/manuscript/api/use-cover-versions';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
+import { useUploadCoverVersionMutation } from '@/entities/manuscript/api/use-cover-versions.ts';
+import { cn } from '@/shared/lib/utils.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
 type UploadCoverModalProps = {
   manuscriptId: string;

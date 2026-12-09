@@ -10,11 +10,11 @@ import { ManuscriptStatusBadge } from '@/entities/manuscript/ui/ManuscriptStatus
 import { useCurrentUserQuery } from '@/entities/user/api/use-current-user';
 import { cn } from '@/shared/lib/utils';
 
+import { ManuscriptChaptersTab } from './ui/chapters/ManuscriptChaptersTab.tsx';
+import { ManuscriptCoverTab } from './ui/cover/ManuscriptCoverTab.tsx';
+import { ManuscriptThreadsTab } from './ui/discussions/ManuscriptThreadsTab.tsx';
 import { ManuscriptAuditLogTab } from './ui/ManuscriptAuditLogTab';
-import { ManuscriptChaptersTab } from './ui/ManuscriptChaptersTab';
-import { ManuscriptCoverTab } from './ui/ManuscriptCoverTab';
-import { ManuscriptOverviewTab } from './ui/ManuscriptOverviewTab';
-import { ManuscriptThreadsTab } from './ui/ManuscriptThreadsTab';
+import { ManuscriptOverviewTab } from './ui/overview/ManuscriptOverviewTab.tsx';
 
 type ManuscriptTabKey =
   'overview' | 'chapters' | 'discussions' | 'cover' | 'contract' | 'audit-log';

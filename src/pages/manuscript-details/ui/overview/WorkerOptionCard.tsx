@@ -2,8 +2,8 @@ import { ArrowUpRight, Check } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-import { type WorkerWorkloadItem } from '@/entities/manuscript/api/use-manuscripts';
-import { cn } from '@/shared/lib/utils';
+import { type WorkerWorkloadItem } from '@/entities/manuscript/api/use-manuscripts.ts';
+import { cn } from '@/shared/lib/utils.ts';
 
 const PROJECT_STATUS_LABELS: Record<string, string> = {
   SUBMITTED: 'Подано',

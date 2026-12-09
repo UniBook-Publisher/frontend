@@ -2,12 +2,12 @@ import { History, Plus, SquarePen, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
-import { type ChapterItem, useChaptersQuery } from '@/entities/chapter/api/use-chapters';
-import type { ManuscriptItem } from '@/entities/manuscript/api/use-manuscripts';
-import { Button } from '@/shared/ui/button';
+import { type ChapterItem, useChaptersQuery } from '@/entities/chapter/api/use-chapters.ts';
+import type { ManuscriptItem } from '@/entities/manuscript/api/use-manuscripts.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
-import { ChapterFormModal } from './ChapterFormModal';
-import { DeleteChapterModal } from './DeleteChapterModal';
+import { ChapterFormModal } from './ChapterFormModal.tsx';
+import { DeleteChapterModal } from './DeleteChapterModal.tsx';
 
 type ManuscriptChaptersTabProps = {
   manuscript: ManuscriptItem;
