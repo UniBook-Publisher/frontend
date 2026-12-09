@@ -89,10 +89,7 @@ export function ManuscriptDetailsPage() {
 
   const isAssignedEditor =
     role === 'EDITOR' &&
-    Boolean(
-      currentUser?.user_id &&
-      manuscript?.assignedEditor?.user_id === currentUser.user_id,
-    );
+    Boolean(currentUser?.user_id && manuscript?.assignedEditor?.user_id === currentUser.user_id);
 
   const tabs: TabConfig[] = [
     { key: 'overview', label: 'Огляд' },
@@ -221,17 +218,11 @@ export function ManuscriptDetailsPage() {
       )}
 
       {activeTab === 'chapters' && (
-        <ManuscriptChaptersTab
-          manuscript={manuscript}
-          isAuthor={role === 'AUTHOR'}
-        />
+        <ManuscriptChaptersTab manuscript={manuscript} isAuthor={role === 'AUTHOR'} />
       )}
 
       {activeTab === 'discussions' && (
-        <ManuscriptThreadsTab
-          manuscript={manuscript}
-          userRole={role}
-        />
+        <ManuscriptThreadsTab manuscript={manuscript} userRole={role} />
       )}
 
       {activeTab === 'cover' && (
