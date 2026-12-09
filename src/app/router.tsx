@@ -1,6 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
 import { GuestRoute, ProtectedRoute, RoleGuard } from '@/features/auth';
+import { ChapterPreviewPage } from '@/pages/chapter-preview/ChapterPreviewPage.tsx';
+import { ChapterDiffPage } from '@/pages/chapter-revisions/ChapterDiffPage.tsx';
+import { ChapterRevisionsPage } from '@/pages/chapter-revisions/ChapterRevisionsPage.tsx';
 import { ForbiddenPage } from '@/pages/errors/ForbiddenPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 import { RouteErrorPage } from '@/pages/errors/RouteErrorPage';
@@ -38,6 +41,18 @@ export const router = createBrowserRouter([
               { path: '/manuscripts', element: <ManuscriptsPage /> },
               { path: '/manuscripts/:id', element: <ManuscriptDetailsPage /> },
               { path: '/manuscripts/:id/draft', element: <ManuscriptDraftPage /> },
+              {
+                path: 'manuscripts/:manuscriptId/chapters/:chapterId',
+                element: <ChapterPreviewPage />,
+              },
+              {
+                path: 'manuscripts/:manuscriptId/chapters/:chapterId/revisions',
+                element: <ChapterRevisionsPage />,
+              },
+              {
+                path: 'manuscripts/:manuscriptId/chapters/:chapterId/diff',
+                element: <ChapterDiffPage />,
+              },
               { path: '/profile', element: <ProfilePage /> },
               { path: '/users/:id', element: <UserProfilePage /> },
               { path: '/notifications', element: <NotificationsPage /> },
