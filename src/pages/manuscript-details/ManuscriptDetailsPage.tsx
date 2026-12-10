@@ -8,6 +8,7 @@ import { useCoverVersionsQuery } from '@/entities/manuscript/api/use-cover-versi
 import { useManuscriptQuery } from '@/entities/manuscript/api/use-manuscripts';
 import { ManuscriptStatusBadge } from '@/entities/manuscript/ui/ManuscriptStatusBadge';
 import { useCurrentUserQuery } from '@/entities/user/api/use-current-user';
+import { ManuscriptContractTab } from '@/pages/manuscript-details/ui/ManuscriptContractTab.tsx';
 import { cn } from '@/shared/lib/utils';
 
 import { ManuscriptChaptersTab } from './ui/chapters/ManuscriptChaptersTab.tsx';
@@ -65,11 +66,15 @@ export function ManuscriptDetailsPage() {
 
   const role = currentUser?.role;
   const canViewAuditLog = role === 'CHIEF_EDITOR' || role === 'ADMIN';
+  const canViewContract = role === 'AUTHOR' || role === 'ACCOUNTANT' || role === 'ADMIN';
 
   const rawTab = searchParams.get('tab');
   const parsedTab: ManuscriptTabKey = isManuscriptTabKey(rawTab) ? rawTab : 'overview';
   const activeTab: ManuscriptTabKey =
-    parsedTab === 'audit-log' && !canViewAuditLog ? 'overview' : parsedTab;
+    (parsedTab === 'audit-log' && !canViewAuditLog) ||
+    (parsedTab === 'contract' && !canViewContract)
+      ? 'overview'
+      : parsedTab;
 
   const manuscriptId = manuscript?.manuscript_id ?? id ?? '';
   const { data: chapters = [] } = useChaptersQuery(manuscriptId, Boolean(manuscriptId));
@@ -246,10 +251,12 @@ export function ManuscriptDetailsPage() {
         />
       )}
 
-      {activeTab === 'contract' && (
-        <div className="rounded-xl border border-border bg-background p-6 text-sm text-muted-foreground">
-          Умови та статус контракту з&apos;являться тут.
-        </div>
+      {activeTab === 'contract' && canViewContract && (
+        <ManuscriptContractTab
+          manuscript={manuscript}
+          userRole={currentUser?.role}
+          currentUserId={currentUser?.user_id}
+        />
       )}
 
       {activeTab === 'audit-log' && canViewAuditLog && (
