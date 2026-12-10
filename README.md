@@ -25,25 +25,23 @@ SPA веб-клієнт платформи UniBook Publisher, побудован
 
 Код розміщено у паці `src/` і розділено на суворі шари відповідно до їхньої відповідальності:
 
-- `app/` — Точка входу в застосунок. Містить глобальні провайдери (`QueryClientProvider`, `AuthProvider`), конфігурацію роутера (`router.tsx`), глобальні стилі та ініціалізаційну логіку (`App.tsx`).
-- `pages/` — Композиційний шар сторінок (`LoginPage`, `RegisterPage`, `ManuscriptsPage` тощо). Сторінки збирають разом бізнес-фічі та віджети, але самі не містять складної бізнес-логіки.
-- `features/` — Ізольовані бізнес-функціональності користувача (наприклад, `auth`, `manuscripts`, `contracts`, `notifications`). Кожна фіча містить власну внутрішню структуру:
-  - `api/` — React Query мутації та хуки запитів (`useLoginMutation`, `useRegisterMutation`).
-  - `components/` — UI-компоненти, специфічні для цієї фічі (наприклад, `LoginForm`).
-  - `model/` — Стейт-менеджмент, контексти сесії (`useSession`) або локальні схеми валідації.
-  - `index.ts` — Публічний API фічі.
-- `shared/` — Перевикористовуваний код, що не прив'язаний до конкретної бізнес-домену:
-  - `api/` — Інстанс `apiClient`, обробка RFC 9457 `ProblemDetail`, автозгенерований `schema.d.ts`.
-  - `ui/` — Базові UI-компоненти (дизайн-система на основі Radix UI / Shadcn: `Button`, `Input` тощо).
-  - `lib/` — Допоміжні утиліти (нотифікатори помилок `notifyApiError`, мапери форм `applyApiErrorToForm`).
-  - `config/` — Глобальні конфігурації та змінні оточення.
+- `app/` — Точка входу в застосунок. Містить глобальні провайдери (`AppProviders`, `query-client`), конфігурацію роутера (`router.tsx`), глобальні стилі та ініціалізаційну логіку (`App.tsx`).
+- `pages/` — Композиційний шар сторінок (`LoginPage`, `RegisterPage`, `ManuscriptsPage`, `ManuscriptDetailsPage`, `ChapterPreviewPage`, `ContractsPage`, `CoverAiAnalysisPage`, `UsersPage`, `GenresPage`, `NotificationsPage`, `ProfilePage` тощо).
+- `widgets/` — Великі самостійні блоки інтерфейсу (`header`, `footer`, `layouts/MainLayout`).
+- `features/` — Ізольовані бізнес-фічі користувача (`auth` — логін, реєстрація, `ProtectedRoute`, `GuestRoute`, `RoleGuard`).
+- `entities/` — Бізнес-сутності домену (`chapter`, `contract`, `genre`, `manuscript`, `notification`, `user`) з їхніми `api/` (React Query хуки), `model/` (хелпери) та `ui/` (бейджі статусів тощо).
+- `shared/` — Перевикористовуваний код, що не прив'язаний до конкретного бізнес-домену:
+  - `api/` — Інстанс `apiClient`, обробка RFC 9457 `ProblemDetail`, автозгенерований `schema.d.ts`, `auth-tokens`, `multipart`, `storage`.
+  - `ui/` — Базові UI-компоненти (дизайн-система на основі Radix UI / Shadcn: `Button`, `DocumentPreviewCard` тощо).
+  - `lib/` — Допоміжні утиліти (`notify-error`, `form-errors`, `date`, `utils`).
+  - `config/` — Глобальні конфігурації та змінні оточення (`env.ts`).
   - `types/` — Загальні TypeScript-типи.
 
 ### 2.2. Правило однонаправленого потоку залежностей
 
 Залежності імпортуються виключно зверху вниз:
 
-**app** → **pages** → **features** → **shared**
+**app** → **pages** → **widgets** → **features** → **entities** → **shared**
 
 Модуль із нижчого шару ніколи не може імпортувати код із вищого шару (наприклад, `shared` не може імпортувати з `features`). Кожна фіча або компонент взаємодіє з іншими лише через публічний інтерфейс — `index.ts`. Дотримання цих правил гарантується плагіном `eslint-plugin-import-x`.
 
@@ -58,7 +56,7 @@ SPA веб-клієнт платформи UniBook Publisher, побудован
 
 ### 3.2. Керування станом та кешуванням (TanStack Query v5)
 
-ля збереження асинхронного стану бекенду використовується TanStack Query v5:
+Для збереження асинхронного стану бекенду використовується TanStack Query v5:
 
 - Глобальна обробка помилок (Global Error Interceptors): У `QueryCache` та `MutationCache` перехоплюються мережеві помилки. Помилки RFC 9457 (`ApiError`) автоматично транслюються у пласкі тости через бібліотеку `Sonner`.
 - Пригнічення тостів (`silent: true`): За допомогою TypeScript Module Augmentation розширено глобальний інтерфейс `Register`:
@@ -93,13 +91,11 @@ frontend/
 │   │   ├── providers/        # QueryProvider, AuthProvider
 │   │   ├── App.tsx           # Кореневий компонент
 │   │   └── router.tsx        # Конфігурація React Router v8
+│   ├── widgets/              # Композиційні віджети (header, footer, layouts)
 │   ├── features/             # Ізольовані бізнес-фічі
-│   │   └── auth/             # Фіча автентифікації
-│   │       ├── api/          # useLoginMutation, useRegisterMutation, useLogoutMutation
-│   │       ├── components/   # Компоненти форм авторизації
-│   │       ├── model/        # useSession, AuthContext
-│   │       └── index.ts      # Публічний API фічі auth
-│   ├── pages/                # Сторінки додатка (LoginPage, RegisterPage, ...)
+│   │   └── auth/             # Фіча автентифікації та роут-гардів
+│   ├── entities/             # Бізнес-сутності (chapter, contract, genre, manuscript, notification, user)
+│   ├── pages/                # Сторінки додатка (ManuscriptsPage, ChapterPreviewPage, ContractsPage, ...)
 │   └── shared/               # Перевикористовувані ресурси
 │       ├── api/              # apiClient, schema.d.ts, problem-detail
 │       ├── config/           # Змінні оточення та константи

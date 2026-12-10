@@ -1005,6 +1005,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get aggregated admin dashboard statistics
+         * @description Asynchronously aggregates production, finance, and user statistics. Administrator only
+         */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/threads/{id}": {
         parameters: {
             query?: never;
@@ -1646,6 +1666,101 @@ export interface components {
             /** Format: int32 */
             active_projects_count?: number;
             active_projects?: components["schemas"]["ActiveProjectSummary"][];
+        };
+        AdminDashboardResponse: {
+            production?: components["schemas"]["ProductionStatsDto"];
+            finance?: components["schemas"]["FinanceStatsDto"];
+            users?: components["schemas"]["UserStatsDto"];
+        };
+        FinanceStatsDto: {
+            /** Format: int64 */
+            totalContracts?: number;
+            /** Format: int64 */
+            draftContracts?: number;
+            /** Format: int64 */
+            activeContracts?: number;
+            /** Format: int64 */
+            terminatedContracts?: number;
+            /** Format: int64 */
+            confirmedContracts?: number;
+            /** Format: int64 */
+            awaitingConfirmationContracts?: number;
+            totalAdvancePayments?: number;
+            activeAdvancePayments?: number;
+            averageRoyaltyPercent?: number;
+            recentContracts?: components["schemas"]["RecentContractItem"][];
+        };
+        GenreCountItem: {
+            name?: string;
+            /** Format: int64 */
+            count?: number;
+        };
+        ProductionStatsDto: {
+            /** Format: int64 */
+            totalManuscripts?: number;
+            /** Format: int64 */
+            submitted?: number;
+            /** Format: int64 */
+            postponed?: number;
+            /** Format: int64 */
+            inProgress?: number;
+            /** Format: int64 */
+            textApproved?: number;
+            /** Format: int64 */
+            inDesign?: number;
+            /** Format: int64 */
+            published?: number;
+            /** Format: int64 */
+            rejected?: number;
+            /** Format: int64 */
+            totalChapters?: number;
+            /** Format: int64 */
+            totalRevisions?: number;
+            /** Format: int64 */
+            openThreads?: number;
+            /** Format: int64 */
+            resolvedThreads?: number;
+            recentManuscripts?: components["schemas"]["RecentManuscriptItem"][];
+            topGenres?: components["schemas"]["GenreCountItem"][];
+        };
+        RecentContractItem: {
+            /** Format: uuid */
+            contractId?: string;
+            /** Format: uuid */
+            manuscriptId?: string;
+            title?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "ACTIVE" | "TERMINATED";
+            royaltyPercent?: number;
+            advancePayment?: number;
+            authorConfirmed?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        RecentManuscriptItem: {
+            /** Format: uuid */
+            manuscriptId?: string;
+            title?: string;
+            /** @enum {string} */
+            status?: "SUBMITTED" | "POSTPONED" | "IN_PROGRESS" | "TEXT_APPROVED" | "IN_DESIGN" | "PUBLISHED" | "REJECTED";
+            /** Format: date-time */
+            submittedAt?: string;
+        };
+        UserStatsDto: {
+            /** Format: int64 */
+            totalUsers?: number;
+            /** Format: int64 */
+            authors?: number;
+            /** Format: int64 */
+            editors?: number;
+            /** Format: int64 */
+            chiefEditors?: number;
+            /** Format: int64 */
+            designers?: number;
+            /** Format: int64 */
+            accountants?: number;
+            /** Format: int64 */
+            admins?: number;
         };
     };
     responses: never;
@@ -4573,6 +4688,35 @@ export interface operations {
                 };
                 content: {
                     "text/plain;charset=UTF-8": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard statistics retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminDashboardResponse"];
+                };
+            };
+            /** @description Only an administrator can view the dashboard */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
         };

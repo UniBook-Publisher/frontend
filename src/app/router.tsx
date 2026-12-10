@@ -1,6 +1,7 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter } from 'react-router';
 
 import { GuestRoute, ProtectedRoute, RoleGuard } from '@/features/auth';
+import { HomePage } from '@/pages/admin-dashboard/HomePage';
 import { ChapterPreviewPage } from '@/pages/chapter-preview/ChapterPreviewPage.tsx';
 import { ChapterDiffPage } from '@/pages/chapter-revisions/ChapterDiffPage.tsx';
 import { ChapterRevisionsPage } from '@/pages/chapter-revisions/ChapterRevisionsPage.tsx';
@@ -39,7 +40,7 @@ export const router = createBrowserRouter([
           {
             element: <MainLayout />,
             children: [
-              { index: true, element: <Navigate to="/profile" replace /> },
+              { index: true, element: <HomePage /> },
               { path: '/manuscripts', element: <ManuscriptsPage /> },
               { path: '/manuscripts/:id', element: <ManuscriptDetailsPage /> },
               { path: '/manuscripts/:id/draft', element: <ManuscriptDraftPage /> },
