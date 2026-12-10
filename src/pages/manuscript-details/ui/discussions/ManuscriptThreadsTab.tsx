@@ -2,19 +2,22 @@ import { ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { type ChapterItem, useChaptersQuery } from '@/entities/chapter/api/use-chapters';
-import { formatRevisionDate, useChapterRevisionsQuery } from '@/entities/chapter/api/use-revisions';
+import { type ChapterItem, useChaptersQuery } from '@/entities/chapter/api/use-chapters.ts';
+import {
+  formatRevisionDate,
+  useChapterRevisionsQuery,
+} from '@/entities/chapter/api/use-revisions.ts';
 import {
   type ThreadItem,
   type ThreadStatusFilter,
   useManuscriptThreadsQuery,
-} from '@/entities/chapter/api/use-threads';
-import type { ManuscriptItem } from '@/entities/manuscript/api/use-manuscripts';
-import { CreateThreadModal } from '@/pages/chapter-preview/ui/CreateThreadModal';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
+} from '@/entities/chapter/api/use-threads.ts';
+import type { ManuscriptItem } from '@/entities/manuscript/api/use-manuscripts.ts';
+import { CreateThreadModal } from '@/pages/chapter-preview/ui/CreateThreadModal.tsx';
+import { cn } from '@/shared/lib/utils.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
-import { ThreadDetailView } from './ThreadDetailView';
+import { ThreadDetailView } from './ThreadDetailView.tsx';
 
 type ManuscriptThreadsTabProps = {
   manuscript: ManuscriptItem;

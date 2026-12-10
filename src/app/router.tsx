@@ -4,6 +4,7 @@ import { GuestRoute, ProtectedRoute, RoleGuard } from '@/features/auth';
 import { ChapterPreviewPage } from '@/pages/chapter-preview/ChapterPreviewPage.tsx';
 import { ChapterDiffPage } from '@/pages/chapter-revisions/ChapterDiffPage.tsx';
 import { ChapterRevisionsPage } from '@/pages/chapter-revisions/ChapterRevisionsPage.tsx';
+import { CoverAiAnalysisPage } from '@/pages/cover-ai-analysis/CoverAiAnalysisPage.tsx';
 import { ForbiddenPage } from '@/pages/errors/ForbiddenPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 import { RouteErrorPage } from '@/pages/errors/RouteErrorPage';
@@ -56,6 +57,10 @@ export const router = createBrowserRouter([
               { path: '/profile', element: <ProfilePage /> },
               { path: '/users/:id', element: <UserProfilePage /> },
               { path: '/notifications', element: <NotificationsPage /> },
+              {
+                element: <RoleGuard allow={['DESIGNER', 'CHIEF_EDITOR', 'ADMIN']} />,
+                children: [{ path: '/covers/ai-analysis', element: <CoverAiAnalysisPage /> }],
+              },
               {
                 element: <RoleGuard allow={['ADMIN', 'CHIEF_EDITOR']} />,
                 children: [{ path: '/users', element: <UsersPage /> }],

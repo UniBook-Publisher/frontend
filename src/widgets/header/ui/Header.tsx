@@ -22,12 +22,14 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   CHIEF_EDITOR: [
     { label: 'Рукописи', to: '/manuscripts' },
     { label: 'Команда', to: '/users' },
+    { label: 'AI-перевірка', to: '/covers/ai-analysis' },
   ],
   ACCOUNTANT: [{ label: 'Договори', to: '/contracts' }],
   ADMIN: [
     { label: 'Рукописи', to: '/manuscripts' },
     { label: 'Користувачі', to: '/users' },
     { label: 'Жанри', to: '/genres' },
+    { label: 'AI-перевірка', to: '/covers/ai-analysis' },
   ],
 };
 

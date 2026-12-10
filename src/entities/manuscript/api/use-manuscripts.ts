@@ -15,6 +15,7 @@ export type ManuscriptPostponementData = components['schemas']['ManuscriptPostpo
 export type ManuscriptRejectionData = components['schemas']['ManuscriptRejectionRequest'];
 export type WorkerWorkloadItem = components['schemas']['WorkerWorkloadResponse'];
 export type TeamWorkloadRole = 'EDITOR' | 'DESIGNER';
+export type ManuscriptAuditLogItem = components['schemas']['ManuscriptAuditLogResponse'];
 
 export const manuscriptsRootKey = ['manuscripts'] as const;
 
@@ -25,6 +26,26 @@ export const manuscriptDetailKey = (id: string) => ['manuscripts', 'detail', id]
 
 export const workersWorkloadKey = (role: TeamWorkloadRole) =>
   ['manuscripts', 'team', 'workload', role] as const;
+
+export const manuscriptAuditLogKey = (id: string) =>
+  ['manuscripts', 'detail', id, 'audit-log'] as const;
+
+function toApiError(error: unknown, fallbackMessage: string): Error {
+  if (error instanceof Error) {
+    return error;
+  }
+
+  const detail =
+    error && typeof error === 'object' && 'detail' in error && typeof error.detail === 'string'
+      ? error.detail
+      : undefined;
+
+  const apiError = new Error(detail || fallbackMessage);
+  if (error && typeof error === 'object') {
+    Object.assign(apiError, error);
+  }
+  return apiError;
+}
 
 type UseManuscriptsQueryOptions = {
   role?: UserRole;
@@ -269,6 +290,58 @@ export function useAssignDesignerMutation(manuscriptId: string) {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['manuscripts'] });
+    },
+  });
+}
+
+export function usePublishManuscriptMutation(manuscriptId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.POST('/api/v1/manuscripts/{id}/publish', {
+        params: {
+          path: { id: manuscriptId },
+        },
+      });
+
+      if (!data) {
+        throw new Error('Не вдалося опублікувати книгу');
+      }
+
+      return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: manuscriptsRootKey });
+      void queryClient.invalidateQueries({ queryKey: manuscriptDetailKey(manuscriptId) });
+    },
+  });
+}
+
+export function useManuscriptAuditLogQuery(manuscriptId?: string, enabled = true) {
+  return useQuery({
+    queryKey: manuscriptAuditLogKey(manuscriptId ?? ''),
+    enabled: enabled && Boolean(manuscriptId),
+    queryFn: async () => {
+      if (!manuscriptId) {
+        throw new Error('ID рукопису не вказано');
+      }
+
+      const { data, error } = await apiClient.GET('/api/v1/manuscripts/{id}/audit-log', {
+        params: {
+          path: { id: manuscriptId },
+        },
+      });
+
+      if (error) {
+        throw toApiError(error, 'Не вдалося завантажити історію змін статусів');
+      }
+
+      return [...(data ?? [])].sort((a, b) => {
+        const timeA = a.timestamp ? Date.parse(a.timestamp) : 0;
+        const timeB = b.timestamp ? Date.parse(b.timestamp) : 0;
+        return timeB - timeA;
+      });
     },
   });
 }

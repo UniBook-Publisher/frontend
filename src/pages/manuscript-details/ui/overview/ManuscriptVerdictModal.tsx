@@ -6,11 +6,11 @@ import {
   usePostponeManuscriptMutation,
   useRejectManuscriptMutation,
   useWorkersWorkloadQuery,
-} from '@/entities/manuscript/api/use-manuscripts';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
+} from '@/entities/manuscript/api/use-manuscripts.ts';
+import { cn } from '@/shared/lib/utils.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
-import { WorkerOptionCard } from './WorkerOptionCard';
+import { WorkerOptionCard } from './WorkerOptionCard.tsx';
 
 export type ManuscriptVerdictType = 'approve' | 'postpone' | 'reject';
 

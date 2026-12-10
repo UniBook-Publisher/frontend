@@ -6,7 +6,7 @@ import {
   formatRevisionDate,
   formatRevisionRole,
   useChapterRevisionsQuery,
-} from '@/entities/chapter/api/use-revisions';
+} from '@/entities/chapter/api/use-revisions.ts';
 import {
   type ThreadItem,
   useAcceptSuggestionMutation,
@@ -14,9 +14,9 @@ import {
   useDeleteThreadMutation,
   useRejectSuggestionMutation,
   useResolveThreadMutation,
-} from '@/entities/chapter/api/use-threads';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
+} from '@/entities/chapter/api/use-threads.ts';
+import { cn } from '@/shared/lib/utils.ts';
+import { Button } from '@/shared/ui/button.tsx';
 
 type ThreadDetailViewProps = {
   thread: ThreadItem;
