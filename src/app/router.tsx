@@ -1,9 +1,11 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter } from 'react-router';
 
 import { GuestRoute, ProtectedRoute, RoleGuard } from '@/features/auth';
+import { HomePage } from '@/pages/admin-dashboard/HomePage';
 import { ChapterPreviewPage } from '@/pages/chapter-preview/ChapterPreviewPage.tsx';
 import { ChapterDiffPage } from '@/pages/chapter-revisions/ChapterDiffPage.tsx';
 import { ChapterRevisionsPage } from '@/pages/chapter-revisions/ChapterRevisionsPage.tsx';
+import { ContractsPage } from '@/pages/contracts/ContractsPage.tsx';
 import { CoverAiAnalysisPage } from '@/pages/cover-ai-analysis/CoverAiAnalysisPage.tsx';
 import { ForbiddenPage } from '@/pages/errors/ForbiddenPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
@@ -38,7 +40,7 @@ export const router = createBrowserRouter([
           {
             element: <MainLayout />,
             children: [
-              { index: true, element: <Navigate to="/profile" replace /> },
+              { index: true, element: <HomePage /> },
               { path: '/manuscripts', element: <ManuscriptsPage /> },
               { path: '/manuscripts/:id', element: <ManuscriptDetailsPage /> },
               { path: '/manuscripts/:id/draft', element: <ManuscriptDraftPage /> },
@@ -68,6 +70,10 @@ export const router = createBrowserRouter([
               {
                 element: <RoleGuard allow={['ADMIN']} />,
                 children: [{ path: '/genres', element: <GenresPage /> }],
+              },
+              {
+                element: <RoleGuard allow={['ACCOUNTANT', 'ADMIN']} />,
+                children: [{ path: '/contracts', element: <ContractsPage /> }],
               },
             ],
           },

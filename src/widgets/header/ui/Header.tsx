@@ -27,6 +27,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   ACCOUNTANT: [{ label: 'Договори', to: '/contracts' }],
   ADMIN: [
     { label: 'Рукописи', to: '/manuscripts' },
+    { label: 'Договори', to: '/contracts' },
     { label: 'Користувачі', to: '/users' },
     { label: 'Жанри', to: '/genres' },
     { label: 'AI-перевірка', to: '/covers/ai-analysis' },
