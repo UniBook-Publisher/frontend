@@ -22,7 +22,7 @@ export function PayoutSimulatorCard({ contract }: PayoutSimulatorCardProps) {
   const trimmedInput = salesInput.trim();
   const parsedInput = trimmedInput
     ? Number(trimmedInput.replace(/\s+/g, '').replace(',', '.'))
-    : NaN;
+    : Number.NaN;
   const targetSalesAmount =
     trimmedInput === ''
       ? DEFAULT_SALES_AMOUNT

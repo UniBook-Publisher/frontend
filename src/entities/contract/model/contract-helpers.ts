@@ -43,11 +43,14 @@ export function formatRoyaltyPercent(value?: number): string {
   return `${numeric.toFixed(1)}%`;
 }
 
+const moneyFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 export function formatMoneyAmount(value?: number): string {
-  const numeric = typeof value === 'number' && !Number.isNaN(value) ? value : 0;
-  const [integerPart = '0', decimalPart = '00'] = numeric.toFixed(2).split('.');
-  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${formattedInteger}.${decimalPart}`;
+  const numeric = Number.isFinite(value) ? (value as number) : 0;
+  return moneyFormatter.format(numeric).replace(/,/g, ' ');
 }
 
 export function formatCurrencyUah(value?: number): string {
